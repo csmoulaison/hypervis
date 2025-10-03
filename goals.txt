@@ -6,4 +6,29 @@ visualization, 3 of these are mapped onto the xyz dimensions of the voxel grid,
 with a fourth optionally set to a time value for animated playback.
 
 Samples in space:
-There are
+Similar to above, except the voxels just become samples of the values which may
+lie in a continuous range. The same visualization techniques can be used to view
+discrete data sets at different scales.
+
+LIBRARY:
+
+It would be great to be able to compile a library of different pieces of data
+and manually specify connections between them. When you import a data table, the
+connections are set up between them as specified in the table, but you can also
+tie different data sets together.
+
+For instance, any number of data points can be associated with a year. As part
+of your overall data library, you can decide to associate the year dimension 
+from one set with another. Your library now has both of those other dimensions
+associated with that year dimension.
+
+CONTEXT:
+
+The current context of your data sets can be defined by a series of declarative
+statements specifying connections between datasets. These discrete statements
+can be toggled on and off, and can refer to other statements, allowing for any
+possible composition of context being toggleable by a single statement.
+
+For instance:
+-> Year(GLOBAL) = Year(034) & Year(011) & Year(POLITICS)
+-> Year(POLITICS) = Year(001) & Year(002)

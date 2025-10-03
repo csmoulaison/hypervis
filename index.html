@@ -105,7 +105,7 @@
 		}
 
 		.dimension-record {
-			grid-template-columns: 1fr 32px 32px 32px 1fr;
+			grid-template-columns: 1fr 32px 32px 32px auto auto 64px auto 64px;
 		}
 
 		.record div {
@@ -144,6 +144,7 @@
 
 			box-shadow: inset 0 0 0 2px var(--fg);
 			border: none;
+			padding-left: 8px;
 		}
 
 		.modal {
@@ -164,6 +165,7 @@
 			<h1>HyperVis</h1>
 			<button>Load Data</button>
 			<button>Plot Graph</button>
+			<button>Demo</button>
 			<div>|</div>
 			<button id="table-toggler">Table</button>
 			<button id="dimensions-toggler">Dimensions</button>
@@ -215,6 +217,10 @@
 							<div class="unselected">X</div>
 							<div class="selected">Y</div>
 							<div class="unselected">Z</div>
+							<div class="unselected">Invert</div>
+							<div>Range</div>
+							<input type="text">
+							<div>-</div>
 							<input type="text">
 						</div>
 						<div class="record dimension-record">
@@ -222,6 +228,10 @@
 							<div class="selected">X</div>
 							<div class="unselected">Y</div>
 							<div class="unselected">Z</div>
+							<div class="unselected">Invert</div>
+							<div>Range</div>
+							<input type="text">
+							<div>-</div>
 							<input type="text">
 						</div>
 						<div class="record dimension-record">
@@ -229,6 +239,10 @@
 							<div class="unselected">X</div>
 							<div class="unselected">Y</div>
 							<div class="selected">Z</div>
+							<div class="unselected">Invert</div>
+							<div>Range</div>
+							<input type="text">
+							<div>-</div>
 							<input type="text">
 						</div>
 					</div>
