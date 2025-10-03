@@ -1,13 +1,17 @@
 let voxelOrientation = { x: 0.0, y: 0.0 };
-let rotationSpeed = 0.0005;
 let deltaTime = 0.0;
-
 let dragActive = false;
+
+const modalMenus = [
+	"table",
+	"dimensions",
+	"display",
+	"help",
+];
 
 main();
 
 function main() {
-
 	// Data
 	const vertSrc = `#version 300 es
 		in vec4 aPos;
@@ -104,10 +108,10 @@ function main() {
 	// Initialize
 	const canvas = document.querySelector("canvas");
 	const bodyWidth = document.querySelector("body").clientWidth;
-	canvas.clientWidth = bodyWidth;
-	canvas.clientHeight = bodyWidth;
-	canvas.width = bodyWidth;
-	canvas.height = bodyWidth;
+	//canvas.clientWidth = bodyWidth;
+	canvas.clientHeight = canvas.clientWidth;
+	canvas.width = canvas.clientWidth;
+	canvas.height = canvas.clientWidth;
 
 	// Setup event handlers
 	canvas.addEventListener("mousedown", () => { dragActive = true; });
@@ -117,6 +121,31 @@ function main() {
 			voxelOrientation.x += event.movementX * 0.005;
 			voxelOrientation.y += event.movementY * 0.005;
 		}
+	});
+
+	// Setup modal menus
+	modalInfos = [];
+	modalMenus.forEach((element, i) => {
+		modalInfos[i] = {
+			toggler: document.querySelector("#" + element + "-toggler"),
+			menu: document.querySelector("#" + element + "-menu"),
+		};
+	});
+
+	modalInfos.forEach((info) => {
+		info.toggler.addEventListener("click", () => {
+			if(info.toggler.classList.contains("selected")) {
+				info.toggler.classList.remove("selected");
+				info.menu.classList.remove("visible");
+			} else {
+				modalInfos.forEach((other) => {
+					other.toggler.classList.remove("selected");
+					other.menu.classList.remove("visible");
+				});
+				info.toggler.classList.add("selected");
+				info.menu.classList.add("visible");
+			}
+		});
 	});
 
 	// Setup WebGL
@@ -173,6 +202,12 @@ function main() {
 
 	let then = 0.0;
 	function render(now) {
+		if(dragActive) {
+			document.querySelector("html").style.cursor = "grab"; 
+		} else {
+			document.querySelector("html").style.cursor = "auto"; 
+		}
+		
 		deltaTime = now - then;
 		then = now;
 	

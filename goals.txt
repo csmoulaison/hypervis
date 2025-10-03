@@ -1,0 +1,9 @@
+DATA TYPES:
+
+Discrete volume map:
+A grid of discrete values is directly encoded in some number of dimensions. For
+visualization, 3 of these are mapped onto the xyz dimensions of the voxel grid,
+with a fourth optionally set to a time value for animated playback.
+
+Samples in space:
+There are

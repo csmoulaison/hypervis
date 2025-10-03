@@ -33,12 +33,15 @@
 		}
 
 		body {
-			max-width: 120ch;
-			margin: auto;
+			max-width: 100%;
+			margin: 32px;
+			margin-top: 0px;
+			margin-bottom: 32px;
 		}
 
 		canvas {
-		width: 100%;
+			height: 80vh;
+			aspect-ratio: 1/1;
 		}
 
 		h1 {
@@ -47,7 +50,7 @@
 
 		#controls {
 			display: flex;
-			justify-content: center;
+			justify-content: flex-start;
 			align-items: center;
 			gap: 16px;
 		}
@@ -73,6 +76,87 @@
 			color: var(--bg);
 			cursor: pointer;
 		}
+
+		.table {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+		}
+
+		.record {
+			display: grid;
+			gap: 4px;
+
+			transition: all 0.2s;
+		}
+
+		.table-record {
+			grid-template-columns: 1fr 1fr 1fr;
+		}
+
+		.table-record:hover {
+			background: var(--fg);
+			color: var(--bg);
+			cursor: pointer;
+		}
+
+		.table-record:first-child {
+			font-style: italic;
+		}
+
+		.dimension-record {
+			grid-template-columns: 1fr 32px 32px 32px 1fr;
+		}
+
+		.record div {
+			padding: 4px 12px;
+
+			transition: all 0.2s;
+		}
+
+		.dimension-record div:hover {
+			background: var(--fg);
+			color: var(--bg);
+			cursor: pointer;
+		}
+
+		.record div:first-child {
+			font-weight: bold;
+		}
+
+		.unselected {
+			box-shadow: inset 0 0 0 2px var(--fg);
+		}
+
+		.selected {
+			background: var(--fg);
+			color: var(--bg);
+		}
+
+		.split {
+			display: grid;
+			grid-template-columns: auto 1fr;
+		}
+
+		input {
+			color: var(--fg);
+			background: var(--bg);
+
+			box-shadow: inset 0 0 0 2px var(--fg);
+			border: none;
+		}
+
+		.modal {
+			transition: all 0.25s;
+
+			opacity: 0%;
+			pointer-events: none;
+		}
+
+		.visible {
+			opacity: 100%;
+			pointer-events: unset;
+		}
 	</style>
 
 	<body>
@@ -80,9 +164,88 @@
 			<h1>HyperVis</h1>
 			<button>Load Data</button>
 			<button>Plot Graph</button>
-			<button>Help</button>
-			<button>About</button>
+			<div>|</div>
+			<button id="table-toggler">Table</button>
+			<button id="dimensions-toggler">Dimensions</button>
+			<button id="display-toggler">Display</button>
+			<div>|</div>
+			<button id="help-toggler">Help</button>
 		</div>
-		<canvas width="640" height="640"></canvas>
+
+		<div class="split">
+			<canvas width="640" height="640"></canvas>
+
+			<div id="modal-container" style="position:relative;">
+				<div id="table-menu" class="modal" style="position:absolute;">
+					<h2>Table</h2>
+					<div class="table">
+						<div class="record table-record">
+							<div>Year (2005-2021)</div>
+							<div>Liberal/Conservative</div>
+							<div>Authoriarian/Libertarian</div>
+						</div>
+						<div class="record table-record">
+							<div>2005</div>
+							<div>10%</div>
+							<div>60%</div>
+						</div>
+						<div class="record table-record">
+							<div>2007</div>
+							<div>12%</div>
+							<div>49%</div>
+						</div>
+						<div class="record table-record">
+							<div>2009</div>
+							<div>55%</div>
+							<div>22%</div>
+						</div>
+						<div class="record table-record">
+							<div>2021</div>
+							<div>79%</div>
+							<div>21%</div>
+						</div>
+					</div>
+				</div>
+
+				<div id="dimensions-menu" class="modal" style="position:absolute;">
+					<h2>Dimensions</h2>
+					<div class="table">
+						<div class="record dimension-record">
+							<div>Year (2005-2021)</div>
+							<div class="unselected">X</div>
+							<div class="selected">Y</div>
+							<div class="unselected">Z</div>
+							<input type="text">
+						</div>
+						<div class="record dimension-record">
+							<div>Liberal/Conservative</div>
+							<div class="selected">X</div>
+							<div class="unselected">Y</div>
+							<div class="unselected">Z</div>
+							<input type="text">
+						</div>
+						<div class="record dimension-record">
+							<div>Z Samples</div>
+							<div class="unselected">X</div>
+							<div class="unselected">Y</div>
+							<div class="selected">Z</div>
+							<input type="text">
+						</div>
+					</div>
+				</div>
+
+				<div id="display-menu" class="modal" style="position:absolute;">
+					<h2>Display</h2>
+				</div>
+
+				<div id="help-menu" class="modal" style="position:absolute;">
+					<h2>Instructions</h2>
+					<p>You know how to use the damn thing, what are you asking me for?</p>
+
+					<h2>About</h2>
+					<p>Alpha v0.1 written by Conner Moulaison. Copyright 2025.</p>
+				</div>
+			</div>
+		</div>
 	</body>
 </html>
