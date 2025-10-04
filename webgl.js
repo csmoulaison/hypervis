@@ -1,13 +1,31 @@
-let voxelOrientation = { x: 0.0, y: 0.0 };
 let deltaTime = 0.0;
-let dragActive = false;
+
+let visualizer = {
+	orientation: { x: 0.0, y: 0.0 },
+	dragActive: false,
+	columns: [],
+	table: [],
+
+	gridLength: 16,
+	gridValues: [],
+};
+
+let gl = null;
 
 const modalMenus = [
+	"plot",
 	"table",
 	"dimensions",
 	"display",
 	"help",
 ];
+
+async function loadData() {
+	const [handle] = await window.showOpenFilePicker();
+	const file = await handle.getFile();
+
+	document.querySelector("#dump").innerHTML = file.name;
+}
 
 main();
 
@@ -17,52 +35,25 @@ function main() {
 		in vec4 aPos;
 		in vec3 aNormal;
 
-		uniform mat4 uNormal;
 		uniform mat4 uModelView;
 		uniform mat4 uProjection;
+		uniform float uValue;
 
-		out mediump vec3 light;
 		out mediump float red;
 
 		void main() {
 			// Position
-			vec4 pos = aPos;
-			float index = float(gl_InstanceID);
-			float scale = 3.0;
-			float fGridLength = 16.0;
-			int iGridLength = 16;
-
-			pos.x += mod(index, fGridLength) * scale;
-			pos.y += float((gl_InstanceID / iGridLength) % iGridLength) * scale;
-			pos.z += float((gl_InstanceID / iGridLength) / iGridLength) * scale;
-			pos.w = 1.0;
-
-			pos.xyz += vec3(((-fGridLength * scale) / 2.0) + 0.5);
-
-			gl_Position = uProjection * uModelView * pos;
-
-			// Light
-			highp vec3 ambientLight = vec3(0.3, 0.3, 0.3);
-			highp vec3 directionalLightColor = vec3(1.0, 1.0, 1.0);
-			highp vec3 directionalVector = normalize(vec3(0.85, 0.8, 0.75));
-			highp vec4 transformedNormal = uNormal * vec4(aNormal, 1.0);
-			highp float directional = max(dot(transformedNormal.xyz, directionalVector), 0.0);
-
-			light = ambientLight + (directionalLightColor * directional);
-			red = 
-				sin(pos.x / 6.0) * 3.0 +
-				sin(pos.y / 6.0) * 3.0 +
-				sin(pos.z / 6.0) * 3.0;
+			gl_Position = uProjection * uModelView * aPos;
+			red = uValue;
 		}
 	`;
 
 	const fragSrc = `#version 300 es
-		in mediump vec3 light;
 		in mediump float red;
 		out mediump vec4 fragColor;
 		void main() {
-			mediump vec3 color = vec3(red, 0.33 + red / 2.0, 0.33 + red / 2.0);
-			fragColor = vec4(color * light, 0.2) * 1.0;
+			mediump vec3 color = vec3(red, 0.1 + red * 0.1, 0.4 - red * 0.2);
+			fragColor = vec4(color, 0.1 + red * 0.2);
 		}
 	`;
 
@@ -114,12 +105,32 @@ function main() {
 	canvas.height = canvas.clientWidth;
 
 	// Setup event handlers
-	canvas.addEventListener("mousedown", () => { dragActive = true; });
-	document.addEventListener("mouseup", () => { dragActive = false; });
+	canvas.addEventListener("mousedown", () => { visualizer.dragActive = true; });
+	document.addEventListener("mouseup", () => { visualizer.dragActive = false; });
 	document.addEventListener("mousemove", (event) => { 
-		if(dragActive) {
-			voxelOrientation.x += event.movementX * 0.005;
-			voxelOrientation.y += event.movementY * 0.005;
+		if(visualizer.dragActive) {
+			visualizer.orientation.x += event.movementX * 0.005;
+			visualizer.orientation.y += event.movementY * 0.005;
+		}
+	});
+
+	// Setup load data handler
+	const fileInput = document.querySelector("#load-data");
+	fileInput.addEventListener("change", async () => {
+		const [file] = fileInput.files;
+		if(file) {
+			const text = await file.text();
+			const lines = text.split('\n');
+
+			visualizer.columns = lines[0].split(',');
+			for(i = 1; i < lines.length; i++) {
+				visualizer.table[i] = lines[i].split(',');
+			}
+
+			console.log(visualizer.columns);
+			console.log(visualizer.table);
+
+			recalculate_visualizer();
 		}
 	});
 
@@ -149,7 +160,7 @@ function main() {
 	});
 
 	// Setup WebGL
-	const gl = canvas.getContext("webgl2");
+	gl = canvas.getContext("webgl2");
 	if(gl === null) {
 		alert("Unable to initialize WebGL. Your browser or machine may not support it.");
 		return;
@@ -176,8 +187,8 @@ function main() {
 		uniformLocations: {
 			projectionMatrix: gl.getUniformLocation(program, "uProjection"),
 			modelViewMatrix: gl.getUniformLocation(program, "uModelView"),
-			normalMatrix: gl.getUniformLocation(program, "uNormal"),
-			instanceToVoxelMap: gl.getUniformLocation(program, "uInstanceToVoxel"),
+			value: gl.getUniformLocation(program, "uValue"),
+			//instanceToVoxelMap: gl.getUniformLocation(program, "uInstanceToVoxel"),
 		},
 	};
 
@@ -193,21 +204,19 @@ function main() {
 	gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
 
-	gridLength = 16;
-	let instanceToVoxelMap = [gridLength * gridLength * gridLength];
-
+	/*let instanceToVoxelMap = [gridLength * gridLength * gridLength];
 	instanceToVoxelBuffer = gl.createBuffer();
 	gl.bindBuffer(gl.UNIFORM_BUFFER, instanceToVoxelBuffer);
-	gl.bufferData(gl.UNIFORM_BUFFER, new Float32Array(instanceToVoxelMap), gl.DYNAMIC_DRAW);
+	gl.bufferData(gl.UNIFORM_BUFFER, new Float32Array(instanceToVoxelMap), gl.DYNAMIC_DRAW);*/
 
 	let then = 0.0;
 	function render(now) {
-		if(dragActive) {
+		if(visualizer.dragActive) {
 			document.querySelector("html").style.cursor = "grab"; 
 		} else {
 			document.querySelector("html").style.cursor = "auto"; 
 		}
-		
+
 		deltaTime = now - then;
 		then = now;
 	
@@ -229,15 +238,7 @@ function main() {
 		const projectionMatrix = mat4.create();
 		mat4.perspective(projectionMatrix, fov, aspect, zNear, zFar);
 
-		const modelViewMatrix = mat4.create();
-		mat4.translate(modelViewMatrix, modelViewMatrix, [-0.0, 0.0, -110.0]);
-		//mat4.rotate(modelViewMatrix, modelViewMatrix, voxelOrientation.z, [1.0, 0.0, 0.0]);
-		mat4.rotate(modelViewMatrix, modelViewMatrix, voxelOrientation.y, [1.0, 0.0, 0.0]);
-		mat4.rotate(modelViewMatrix, modelViewMatrix, voxelOrientation.x, [0.0, 1.0, 0.0]);
-
-		const normalMatrix = mat4.create();
-		mat4.invert(normalMatrix, modelViewMatrix);
-		mat4.transpose(normalMatrix, normalMatrix);
+		//mat4.rotate(modelViewMatrix, modelViewMatrix, visualizer.orientation.z, [1.0, 0.0, 0.0]);
 
 		gl.bindBuffer(gl.ARRAY_BUFFER, vertBuffer);
 		// args: location, num components, type, normalize, stride, offset
@@ -246,18 +247,40 @@ function main() {
 
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
 
-		gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
-		// args: location, num components, type, normalize, stride, offset
-		gl.vertexAttribPointer(programInfo.attributeLocations.vertexNormal, 3, gl.FLOAT, false, 0, 0);
-		gl.enableVertexAttribArray(programInfo.attributeLocations.vertexNormal);
-
+		recalculate_visualizer();
 		gl.useProgram(programInfo.program);
 
-		gl.uniformMatrix4fv(programInfo.uniformLocations.projectionMatrix, false, projectionMatrix);
-		gl.uniformMatrix4fv(programInfo.uniformLocations.modelViewMatrix, false, modelViewMatrix);
-		gl.uniformMatrix4fv(programInfo.uniformLocations.normalMatrix, false, normalMatrix);
+		const length = visualizer.gridLength;
+		const volume = length * length * length;
+		const scale = 3.0;
+		for(i = 0; i < volume; i++) {
+			const modelViewMatrix = mat4.create();
+			mat4.translate(modelViewMatrix, modelViewMatrix, [-0.0, 0.0, -110.0]);
 
-		gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, 4096);
+			const offset = [0.0, 0.0, 0.0];
+			offset[0] = i % length;
+			offset[1] = Math.floor(i / length) % length;
+			offset[2] = Math.floor(Math.floor(i / length) / length);
+			offset.forEach((comp, j) => {
+				offset[j] *= scale;
+				offset[j] += ((-length * scale) / 2.0) + 0.5;
+			});
+
+			mat4.rotate(modelViewMatrix, modelViewMatrix, visualizer.orientation.y, [1.0, 0.0, 0.0]);
+			mat4.rotate(modelViewMatrix, modelViewMatrix, visualizer.orientation.x, [0.0, 1.0, 0.0]);
+			mat4.translate(modelViewMatrix, modelViewMatrix, offset);
+
+			const normalMatrix = mat4.create();
+			mat4.invert(normalMatrix, modelViewMatrix);
+			mat4.transpose(normalMatrix, normalMatrix);
+
+			gl.uniformMatrix4fv(programInfo.uniformLocations.modelViewMatrix, false, modelViewMatrix);
+			gl.uniformMatrix4fv(programInfo.uniformLocations.projectionMatrix, false, projectionMatrix);
+			gl.uniformMatrix4fv(programInfo.uniformLocations.normalMatrix, false, normalMatrix);
+			gl.uniform1f(programInfo.uniformLocations.value, visualizer.gridValues[i]);
+
+			gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+		}
 
 		requestAnimationFrame(render);
 	}
@@ -381,4 +404,20 @@ function sort_voxels(instanceToVoxelMap, gridLength, camPosition)
 
 		instance_to_voxel_map[i] = z * gridArea + y * gridLength + x;
 	}
+}
+
+function recalculate_visualizer() {
+	const length = visualizer.gridLength;
+	const volume = length * length * length
+
+	for(i = 0; i < volume; i++) {
+		const x = i % length;
+		const y = (i / length) % length;
+		const z = (i / length) / length;
+		const scale = 0.5;
+		visualizer.gridValues[i] = 
+			Math.sin(x * scale) +
+			Math.sin(y * scale) +
+			Math.sin(z * scale);
+	};
 }

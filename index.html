@@ -26,7 +26,8 @@
 			line-height: 1.5;
 
 			--bg: rgb(0, 0, 0);
-			--fg: rgb(210, 80, 100);
+			/*--fg: rgb(210, 80, 100);*/
+			--fg: rgb(255, 255, 255);
 
 			color: var(--fg);
 			background: var(--bg);
@@ -66,7 +67,7 @@
 
 			padding: 12px 12px;
 
-			transition: all 0.2s;
+			transition: all 0.1s linear;
 
 			box-shadow: inset 0 0 0 2px var(--fg);
 		}
@@ -85,9 +86,35 @@
 
 		.record {
 			display: grid;
+
 			gap: 4px;
 
-			transition: all 0.2s;
+			transition: all 0.1s linear;
+		}
+
+		.record > * {
+			padding: 4px 12px;
+
+			transition: all 0.1s linear;
+		}
+
+		.plot-record {
+			grid-template-columns: 1fr;
+		}
+
+		.plot-record textarea {
+			font-size: 32px;
+			box-shadow: unset;
+			resize: none;
+
+			/*
+			height: 48px;
+			*/
+		}
+
+		.plot-record textarea:focus {
+			border: none;
+			outline: none;
 		}
 
 		.table-record {
@@ -108,20 +135,10 @@
 			grid-template-columns: 1fr 32px 32px 32px auto auto 64px auto 64px;
 		}
 
-		.record div {
-			padding: 4px 12px;
-
-			transition: all 0.2s;
-		}
-
 		.dimension-record div:hover {
 			background: var(--fg);
 			color: var(--bg);
 			cursor: pointer;
-		}
-
-		.record div:first-child {
-			font-weight: bold;
 		}
 
 		.unselected {
@@ -138,7 +155,7 @@
 			grid-template-columns: auto 1fr;
 		}
 
-		input {
+		input, textarea {
 			color: var(--fg);
 			background: var(--bg);
 
@@ -148,10 +165,13 @@
 		}
 
 		.modal {
-			transition: all 0.25s;
+			position: absolute;
+			width: 100%;
 
-			opacity: 0%;
 			pointer-events: none;
+
+			transition: all 0.25s;
+			opacity: 0%;
 		}
 
 		.visible {
@@ -163,8 +183,8 @@
 	<body>
 		<div id="controls">
 			<h1>HyperVis</h1>
-			<button>Load Data</button>
-			<button>Plot Graph</button>
+			<input id="load-data" type="file">Load Data</button>
+			<button id="plot-toggler">Plot Graph</button>
 			<button>Demo</button>
 			<div>|</div>
 			<button id="table-toggler">Table</button>
@@ -177,7 +197,17 @@
 		<div class="split">
 			<canvas width="640" height="640"></canvas>
 
+
 			<div id="modal-container" style="position:relative;">
+				<div id="plot-menu" class="modal">
+					<h2>Plot</h2>
+					<div class="table">
+						<div class="record plot-record">
+							<textarea></textarea>
+						</div>
+					</div>
+				</div>
+
 				<div id="table-menu" class="modal" style="position:absolute;">
 					<h2>Table</h2>
 					<div class="table">
@@ -260,6 +290,10 @@
 					<p>Alpha v0.1 written by Conner Moulaison. Copyright 2025.</p>
 				</div>
 			</div>
+		</div>
+
+		<div id="dump">
+
 		</div>
 	</body>
 </html>
