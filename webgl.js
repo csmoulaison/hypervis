@@ -6,7 +6,7 @@ let visualizer = {
 	columns: [],
 	table: [],
 
-	gridLength: 16,
+	gridLength: 24,
 	gridValues: [],
 };
 
@@ -123,7 +123,7 @@ function main() {
 			const lines = text.split('\n');
 
 			visualizer.columns = lines[0].split(',');
-			for(i = 1; i < lines.length; i++) {
+			for(i = 1; i < lines.length - 1; i++) {
 				visualizer.table[i] = lines[i].split(',');
 			}
 
@@ -209,6 +209,7 @@ function main() {
 	gl.bindBuffer(gl.UNIFORM_BUFFER, instanceToVoxelBuffer);
 	gl.bufferData(gl.UNIFORM_BUFFER, new Float32Array(instanceToVoxelMap), gl.DYNAMIC_DRAW);*/
 
+	recalculate_visualizer();
 	let then = 0.0;
 	function render(now) {
 		if(visualizer.dragActive) {
@@ -247,7 +248,6 @@ function main() {
 
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
 
-		recalculate_visualizer();
 		gl.useProgram(programInfo.program);
 
 		const length = visualizer.gridLength;
@@ -255,7 +255,7 @@ function main() {
 		const scale = 3.0;
 		for(i = 0; i < volume; i++) {
 			const modelViewMatrix = mat4.create();
-			mat4.translate(modelViewMatrix, modelViewMatrix, [-0.0, 0.0, -110.0]);
+			mat4.translate(modelViewMatrix, modelViewMatrix, [-0.0, 0.0, -150.0]);
 
 			const offset = [0.0, 0.0, 0.0];
 			offset[0] = i % length;
@@ -410,14 +410,80 @@ function recalculate_visualizer() {
 	const length = visualizer.gridLength;
 	const volume = length * length * length
 
+	// Get min and max value for each dimension.
+	let ranges = [];
+	visualizer.columns.forEach((col, i) => {
+		ranges[i] = { min: Infinity, max: -Infinity };
+	});
+	visualizer.table.forEach((record) => {
+		record.forEach((val, j) => {
+			let valnum = Number(val);
+			if(j == 1) {
+				valnum = Math.min(valnum, 200);
+			}
+			if(ranges[j].min > valnum) {
+				ranges[j].min = valnum;
+			}
+			if(ranges[j].max < valnum) {
+				ranges[j].max = valnum;
+			}
+		});
+	});
+
+	// Populate sets
+	let xSets = [];
+	let ySets = [];
+	let zSets = [];
+	for(i = 0; i < visualizer.gridLength; i++) {
+		xSets[i] = new Set();
+		ySets[i] = new Set();
+		zSets[i] = new Set();
+	}
+	visualizer.table.forEach((record, i) => {
+		const xi = Math.floor(((Number(record[3]) - ranges[3].min) / ranges[3].max) * (visualizer.gridLength - 1));
+		const yi = Math.floor(((Number(record[1]) - ranges[1].min) / ranges[1].max) * (visualizer.gridLength - 1));
+		const zi = Math.floor(((Number(record[2]) - ranges[2].min) / ranges[2].max) * (visualizer.gridLength - 1));
+
+		if(xi < visualizer.gridLength) {
+			xSets[xi].add(i);
+		}
+		if(yi < visualizer.gridLength) {
+			ySets[yi].add(i);
+		}
+		if(zi < visualizer.gridLength) {
+			zSets[zi].add(i);
+		}
+	});
+
+	let hitsMax = 0;
+	for(i = 0; i < visualizer.gridLength; i++) {
+		xSize = xSets[i].size;
+		ySize = ySets[i].size;
+		zSize = zSets[i].size;
+		if(xSize > hitsMax) {
+			hitsMax = xSize;
+		}
+		if(ySize > hitsMax) {
+			hitsMax = ySize;
+		}
+		if(zSize > hitsMax) {
+			hitsMax = zSize;
+		}
+	}
+
 	for(i = 0; i < volume; i++) {
-		const x = i % length;
-		const y = (i / length) % length;
-		const z = (i / length) / length;
+		const x = Math.floor(i % length);
+		const y = Math.floor((i / length) % length);
+		const z = Math.floor((i / length) / length);
+
+		visualizer.gridValues[i] = xSets[x].intersection(ySets[y].intersection(zSets[z])).size - 0.4;
+
+		/*
 		const scale = 0.5;
 		visualizer.gridValues[i] = 
 			Math.sin(x * scale) +
 			Math.sin(y * scale) +
 			Math.sin(z * scale);
+		*/
 	};
 }
