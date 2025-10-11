@@ -13,19 +13,11 @@ let visualizer = {
 let gl = null;
 
 const modalMenus = [
-	"plot",
 	"table",
 	"dimensions",
 	"display",
 	"help",
 ];
-
-async function loadData() {
-	const [handle] = await window.showOpenFilePicker();
-	const file = await handle.getFile();
-
-	document.querySelector("#dump").innerHTML = file.name;
-}
 
 main();
 
@@ -127,8 +119,27 @@ function main() {
 				visualizer.table[i] = lines[i].split(',');
 			}
 
-			console.log(visualizer.columns);
-			console.log(visualizer.table);
+			let styleStr = "";
+			visualizer.columns.forEach(() => {
+				styleStr += " 1fr"
+			});
+
+			let recordsStr = "";
+
+			recordsStr += `<div class='record table-record' style='grid-template-columns:${styleStr}'>`;
+			visualizer.columns.forEach((column) => {
+				recordsStr += `<div>${column}</div>`
+			});
+			recordsStr += "</div>";
+
+			visualizer.table.forEach((record) => {
+				recordsStr += `<div class='record table-record' style='grid-template-columns:${styleStr}'>`;
+				record.forEach((value) => {
+					recordsStr += `<div>${value}</div>`
+				});
+				recordsStr += "</div>";
+			});
+			document.querySelector("#table-menu .table").innerHTML = recordsStr;
 
 			recalculate_visualizer();
 		}
@@ -477,13 +488,5 @@ function recalculate_visualizer() {
 		const z = Math.floor((i / length) / length);
 
 		visualizer.gridValues[i] = xSets[x].intersection(ySets[y].intersection(zSets[z])).size - 0.4;
-
-		/*
-		const scale = 0.5;
-		visualizer.gridValues[i] = 
-			Math.sin(x * scale) +
-			Math.sin(y * scale) +
-			Math.sin(z * scale);
-		*/
 	};
 }
