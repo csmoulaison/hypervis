@@ -56,7 +56,7 @@
 			gap: 16px;
 		}
 
-		button {
+		button, input[type=file]::file-selector-button {
 			background: var(--bg);
 			color: var(--fg);
 			border: none;
@@ -72,10 +72,17 @@
 			box-shadow: inset 0 0 0 2px var(--fg);
 		}
 
-		button:hover {
+		button:hover, input[type=file]::file-selector-button:hover {
 			background: var(--fg);
 			color: var(--bg);
 			cursor: pointer;
+		}
+
+		input[type=file] {
+			box-shadow: none;
+			font-family: unset;
+			font-weight: bold;
+			font-size: 16px;
 		}
 
 		.table {
@@ -180,18 +187,14 @@
 		<div id="controls">
 			<h1>HyperVis</h1>
 			<input id="load-data" type="file"></input>
-			<button>Demo</button>
-			<div>|</div>
 			<button id="table-toggler">Table</button>
 			<button id="dimensions-toggler">Dimensions</button>
 			<button id="display-toggler">Display</button>
-			<div>|</div>
 			<button id="help-toggler">Help</button>
 		</div>
 
 		<div class="split">
 			<canvas width="640" height="640"></canvas>
-
 
 			<div id="modal-container" style="position:relative;">
 				<div id="plot-menu" class="modal">
